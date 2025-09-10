@@ -32,6 +32,8 @@
 ## And I had to create a simple proxy so that autofilling API could evade a CORS error and work fine
 That proxy is in the server.js file and also starts with `npm run dev` due to concurrently
 
+**update. I have added api/flights for vercel deployment so that we won't need concurrently and server for autofilling
+
 ## Also regarding the white label feature 
 If you want to use DI and white label you can use DI config in container file and ajust main file to your needs. For example for google users - 
 

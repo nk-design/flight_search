@@ -79,7 +79,7 @@ export default function SearchBar() {
     loadingSetter(true);
     try {
       const res = await fetch(
-        `http://localhost:3001/api/flights/locations?q=${encodeURIComponent(query)}`
+        `/api/flights/locations?q=${encodeURIComponent(query)}`
       );
       const data = await res.json();
       setter(
