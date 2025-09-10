@@ -1,0 +1,217 @@
+openapi: 3.0.0
+info:
+  title: Google Flights Location Search API
+  description: |
+    Search for airports, cities, regions, and train stations for Google Flights. This API provides autocomplete functionality for location searches, returning detailed information about matching locations including airports within cities.
+
+    **Cross-linking**: The location codes and KGMIDs returned by this API can be used with the Google Flights API to search for flights between locations.
+  version: 1.0.0
+servers:
+  - url: https://www.searchapi.io/api/v1
+paths:
+  /search:
+    get:
+      summary: Google Flights Location Search
+      security:
+        - ApiKeyAuth: []
+        - ApiKeyQuery: []
+      parameters:
+        - name: engine
+          in: query
+          required: true
+          description: Must be set to google_flights_location_search
+          schema:
+            type: string
+            enum: ["google_flights_location_search"]
+        - name: q
+          in: query
+          required: true
+          description: Search query for location (airport code, city name, etc.)
+          schema:
+            type: string
+        - name: hl
+          in: query
+          required: false
+          description: Language for the search interface
+          schema:
+            type: string
+            enum: ["af", "bs", "ca", "cs", "da", "de", "et", "en-GB", "en-US", "es", "es-419", "eu", "fil", "fr", "gl", "hr", "id", "is", "it", "sw", "lv", "lt", "hu", "ms", "nl", "no", "pl", "pt-BR", "pt-PT", "ro", "sq", "sk", "sl", "sr-Latn", "fi", "sv", "vi", "tr", "el", "bg", "mk", "mn", "ru", "sr", "uk", "ka", "iw", "ur", "ar", "fa", "am", "ne", "mr", "hi", "bn", "pa", "gu", "ta", "te", "kn", "ml", "si", "th", "lo", "km", "ko", "ja", "zh-CN", "zh-TW"]
+            default: "en-US"
+        - name: search_type
+          in: query
+          required: false
+          description: Type of search - whether searching for arrival or departure location
+          schema:
+            type: string
+            enum: ["arrival", "departure"]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          description: Validation Error. There is an issue with query parameters, such as missing required parameters or invalid values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Authentication Error. The API key is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate Limit Exceeded. The number of allowed requests has been exceeded. Consider upgrading your plan or waiting for the limit to reset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server Error. Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Timeout. We could not retrieve results in 90 seconds.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Use Bearer authentication. Format: "Bearer YOUR_API_KEY"'
+    ApiKeyQuery:
+      type: apiKey
+      in: query
+      name: api_key
+      description: Pass API key as query parameter
+  schemas:
+    SearchResponse:
+      type: object
+      properties:
+        search_metadata:
+          $ref: '#/components/schemas/SearchMetadata'
+        search_parameters:
+          $ref: '#/components/schemas/SearchParameters'
+        locations:
+          type: array
+          description: Array of matching locations
+          items:
+            $ref: '#/components/schemas/Location'
+        error:
+          type: string
+          description: Error message when no results are found
+    SearchMetadata:
+      type: object
+      required: [id, status, created_at]
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the search request
+        status:
+          type: string
+          description: Status of the search request
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the search was created
+        request_time_taken:
+          type: number
+          description: Time taken to make the request in seconds
+        parsing_time_taken:
+          type: number
+          description: Time taken to parse the results in seconds
+        total_time_taken:
+          type: number
+          description: Total time taken for the search in seconds
+        request_url:
+          type: string
+          description: Google Flights Location Search URL for this search
+        html_url:
+          type: string
+          description: URL to view HTML results
+        json_url:
+          type: string
+          description: URL to view JSON results
+    SearchParameters:
+      type: object
+      properties:
+        engine:
+          type: string
+          description: Search engine used
+        q:
+          type: string
+          description: Search query for location
+        hl:
+          type: string
+          description: Language for the search interface
+        search_type:
+          type: string
+          description: Type of search - arrival or departure
+    Location:
+      type: object
+      properties:
+        type:
+          type: string
+          description: Type of location
+          enum: ["airport", "city", "region", "train_station"]
+        kgmid:
+          type: string
+          description: Google Knowledge Graph Machine ID for the location
+        airport_code:
+          type: string
+          description: IATA airport code (if applicable)
+        full_name:
+          type: string
+          description: Full name of the location
+        short_name:
+          type: string
+          description: Short name or abbreviation of the location
+        description:
+          type: string
+          description: Additional description of the location
+        airports:
+          type: array
+          description: List of airports within this location (typically for cities)
+          items:
+            $ref: '#/components/schemas/Airport'
+    Airport:
+      type: object
+      properties:
+        type:
+          type: string
+          description: Type of location
+          enum: ["airport", "city", "train_station"]
+        kgmid:
+          type: string
+          description: Google Knowledge Graph Machine ID for the airport
+        airport_code:
+          type: string
+          description: IATA airport code
+        title:
+          type: string
+          description: Name of the airport
+        city:
+          type: string
+          description: City where the airport is located
+        distance:
+          type: string
+          description: Distance from the main location (typically for airports within a city)
+        description:
+          type: string
+          description: Additional description of the airport
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Error message describing what went wrong
